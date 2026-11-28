@@ -1,7 +1,8 @@
 # harshithakotian082productmanagementsystem
 output link:
 
-https://github.com/user-attachments/assets/4a0660ba-0d0f-4939-87fe-815494a0a313  
+https://github.com/harshithakotian55-sketch/harshithakotian082productmanagementsystem/blob/product-management-system/sb11.png 
+  
 https://github.com/user-attachments/assets/1a7418ba-810e-4090-84d4-a846305c6c67  
 https://github.com/user-attachments/assets/c1b78578-6b28-4a4c-be74-e3e725c77b24  
 https://github.com/user-attachments/assets/1817e526-7bc6-4688-9c96-dace92194d4f  
