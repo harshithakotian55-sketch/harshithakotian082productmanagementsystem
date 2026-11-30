@@ -9,7 +9,9 @@ https://github.com/harshithakotian55-sketch/harshithakotian082productmanagements
 https://github.com/harshithakotian55-sketch/harshithakotian082productmanagementsystem/blob/product-management-system/sb22.png and 
 https://github.com/harshithakotian55-sketch/harshithakotian082productmanagementsystem/blob/product-management-system/sb31.png and  
 https://github.com/harshithakotian55-sketch/harshithakotian082productmanagementsystem/blob/product-management-system/sb32.png  and 
-https://github.com/harshithakotian55-sketch/harshithakotian082productmanagementsystem/blob/product-management-system/sb5.png and
+https://github.com/harshithakotian55-sketch/harshithakotian082productmanagementsystem/blob/product-management-system/sb5.png and 
+https://github.com/harshithakotian55-sketch/harshithakotian082productmanagementsystem/blob/product-management-system/miniprodele.png
+
 
 
 
