@@ -1,6 +1,6 @@
 # harshithakotian082productmanagementsystem
 output link: 
-https://github.com/harshithakotian55-sketch/harshithakotian082productmanagementsystem/blob/product-management-system/miniprof.png and
+https://github.com/harshithakotian55-sketch/harshithakotian082productmanagementsystem/blob/product-management-system/minifront.png  and 
 
 
 https://github.com/harshithakotian55-sketch/harshithakotian082productmanagementsystem/blob/product-management-system/sb11.png and  
