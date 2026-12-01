@@ -1,24 +1,15 @@
+
 package com.example.productmanagementsystem.controller;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import com.example.productmanagementsystem.dto.ProductDTO;
 import com.example.productmanagementsystem.service.ProductService;
-
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/v1/products")
@@ -30,58 +21,75 @@ public class ProductController {
         this.productService = productService;
     }
 
-    // Add Product
+    // ADD PRODUCT
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public ProductDTO addProduct(@Valid @RequestBody ProductDTO productDTO) {
-        return productService.addProduct(productDTO);
+    public ResponseEntity<ProductDTO> addProduct(
+            @RequestBody ProductDTO dto) {
+
+        return new ResponseEntity<>(
+            productService.addProduct(dto), HttpStatus.CREATED);
     }
 
-    // Get All Products
+    // DISPLAY ALL PRODUCTS
     @GetMapping
-    public List<ProductDTO> getAllProducts() {
-        return productService.getAllProducts();
+    public ResponseEntity<List<ProductDTO>> getAllProducts() {
+
+        return ResponseEntity.ok(productService.getAllProducts());
     }
 
-    // Get Product By ID
-    @GetMapping("/{productID}")
-    public ProductDTO getProductById(@PathVariable Integer productID) {
-        return productService.getProductById(productID);
+    // GET PRODUCT BY ID
+    @GetMapping("/{productId}")
+    public ResponseEntity<ProductDTO> getProductById(
+            @PathVariable Integer productId) {
+
+        return ResponseEntity.ok(
+            productService.getProductById(productId));
     }
 
-    // Update Product
-    @PutMapping("/{productID}")
-    public ProductDTO updateProduct(
-            @PathVariable Integer productID,
-            @Valid @RequestBody ProductDTO productDTO) {
-        return productService.updateProduct(productID, productDTO);
+    // UPDATE PRODUCT
+    @PutMapping("/{productId}")
+    public ResponseEntity<ProductDTO> updateProduct(
+            @PathVariable Integer productId,
+            @RequestBody ProductDTO dto) {
+
+        return ResponseEntity.ok(
+            productService.updateProduct(productId, dto));
     }
 
-    // Delete Product
-    @DeleteMapping("/{productID}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteProduct(@PathVariable Integer productID) {
-        productService.deleteProduct(productID);
+    // DELETE PRODUCT
+    @DeleteMapping("/{productId}")
+    public ResponseEntity<Void> deleteProduct(
+            @PathVariable Integer productId) {
+
+        productService.deleteProduct(productId);
+
+        return ResponseEntity.noContent().build();
     }
 
-    // Report: Minimum Price
+    // FILTER BY PRICE
     @GetMapping("/reports/price")
-    public List<ProductDTO> getProductsByMinPrice(
+    public ResponseEntity<List<ProductDTO>> filterByPrice(
             @RequestParam BigDecimal minPrice) {
-        return productService.getProductsByMinPrice(minPrice);
+
+        return ResponseEntity.ok(
+            productService.filterByPrice(minPrice));
     }
 
-    // Report: Category
+    // FILTER BY CATEGORY
     @GetMapping("/reports/category")
-    public List<ProductDTO> getProductsByCategory(
+    public ResponseEntity<List<ProductDTO>> filterByCategory(
             @RequestParam String category) {
-        return productService.getProductsByCategory(category);
+
+        return ResponseEntity.ok(
+            productService.filterByCategory(category));
     }
 
-    // Report: Top Stock
+    // TOP STOCK PRODUCTS
     @GetMapping("/reports/top-stock")
-    public List<ProductDTO> getTopStockProducts(
+    public ResponseEntity<List<ProductDTO>> getTopStock(
             @RequestParam(defaultValue = "5") int limit) {
-        return productService.getTopStockProducts(limit);
+
+        return ResponseEntity.ok(
+            productService.getTopStockProducts(limit));
     }
 }
