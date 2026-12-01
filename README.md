@@ -1,3 +1,4 @@
+<img width="578" height="432" alt="miniprodele" src="https://github.com/user-attachments/assets/c94d3bb0-e758-49ed-8451-61c24e35612b" />
 # harshithakotian082productmanagementsystem
 output link: 
 https://github.com/harshithakotian55-sketch/harshithakotian082productmanagementsystem/blob/product-management-system/minifront.png  and 
