@@ -8,27 +8,19 @@ import com.example.productmanagementsystem.dto.ProductDTO;
 
 public interface ProductService {
 
-    // Add product
     ProductDTO addProduct(ProductDTO productDTO);
 
-    // Display all products
     List<ProductDTO> getAllProducts();
 
-    // Get product by ID
-    ProductDTO getProductById(Integer productID);
+    ProductDTO getProductById(Integer productId);
 
-    // Update product
-    ProductDTO updateProduct(Integer productID, ProductDTO productDTO);
+    ProductDTO updateProduct(Integer productId, ProductDTO productDTO);
 
-    // Delete product
-    void deleteProduct(Integer productID);
+    void deleteProduct(Integer productId);
 
-    // Filter products by minimum price
-    List<ProductDTO> getProductsByMinPrice(BigDecimal minPrice);
+    List<ProductDTO> filterByPrice(BigDecimal minPrice);
 
-    // Filter products by category
-    List<ProductDTO> getProductsByCategory(String category);
+    List<ProductDTO> filterByCategory(String category);
 
-    // Get top stock products
     List<ProductDTO> getTopStockProducts(int limit);
 }
