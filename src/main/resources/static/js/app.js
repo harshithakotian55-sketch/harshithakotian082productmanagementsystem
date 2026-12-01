@@ -1,364 +1,547 @@
-// Backend API URL
+
 const API_URL = "/api/v1/products";
 
-// Get HTML elements
 const productForm = document.getElementById("productForm");
 const productTableBody = document.getElementById("productTableBody");
-const message = document.getElementById("message");
+const filterTableBody = document.getElementById("filterTableBody");
+const reportTableBody = document.getElementById("reportTableBody");
 
-const productId = document.getElementById("productId");
-const productName = document.getElementById("productName");
-const category = document.getElementById("category");
-const price = document.getElementById("price");
-const quantity = document.getElementById("quantity");
+const deleteModalElement = document.getElementById("deleteModal");
+const deleteModal = new bootstrap.Modal(deleteModalElement);
 
-const submitBtn = document.getElementById("submitBtn");
-const cancelEditBtn = document.getElementById("cancelEditBtn");
-const formTitle = document.getElementById("formTitle");
+let selectedDeleteId = null;
 
+/* ------------------------------
+   COMMON FUNCTIONS
+------------------------------ */
 
-// Display success or error messages
-function showMessage(text, type) {
-    message.innerHTML = "";
+function showMessage(message, type = "success") {
+    const messageBox = document.getElementById("message");
 
-    const alert = document.createElement("div");
-    alert.className = `alert alert-${type}`;
-    alert.textContent = text;
+    messageBox.className = `alert alert-${type}`;
+    messageBox.textContent = message;
+    messageBox.classList.remove("d-none");
 
-    message.appendChild(alert);
+    window.scrollTo({ top: 0, behavior: "smooth" });
 
     setTimeout(() => {
-        message.innerHTML = "";
+        messageBox.classList.add("d-none");
     }, 4000);
 }
 
-
-// Handle API responses
 async function handleResponse(response) {
     if (response.status === 204) {
         return null;
     }
 
-    const data = await response.json().catch(() => null);
+    const text = await response.text();
+
+    let data = null;
+
+    if (text) {
+        try {
+            data = JSON.parse(text);
+        } catch {
+            data = text;
+        }
+    }
 
     if (!response.ok) {
-        throw new Error(
-            data?.message || data?.error || "Something went wrong. Please try again."
-        );
+        let errorMessage = "Something went wrong.";
+
+        if (data && typeof data === "object") {
+            errorMessage = data.message || data.error || data.detail || errorMessage;
+        } else if (typeof data === "string" && data.trim()) {
+            errorMessage = data;
+        }
+
+        throw new Error(errorMessage);
     }
 
     return data;
 }
 
+function getProductId(product) {
+    return product.productID ?? product.productId ?? product.id;
+}
 
-// Load all products
+function formatPrice(price) {
+    return Number(price).toFixed(2);
+}
+
+function getStatus(quantity) {
+    if (Number(quantity) <= 5) {
+        return '<span class="status-badge status-low">Low Stock</span>';
+    }
+
+    return '<span class="status-badge status-normal">In Stock</span>';
+}
+
+function showEmptyRow(tableBody, message, columnCount) {
+    tableBody.innerHTML = `
+        <tr>
+            <td colspan="${columnCount}" class="empty-row">${message}</td>
+        </tr>
+    `;
+}
+
+/* ------------------------------
+   SIDEBAR NAVIGATION
+------------------------------ */
+
+const menuLinks = document.querySelectorAll(".menu-link");
+const sections = document.querySelectorAll(".content-section");
+
+function showSection(sectionId) {
+    sections.forEach(section => {
+        section.classList.remove("active-section");
+    });
+
+    const selectedSection = document.getElementById(sectionId);
+
+    if (selectedSection) {
+        selectedSection.classList.add("active-section");
+    }
+
+    menuLinks.forEach(link => {
+        link.classList.toggle(
+            "active",
+            link.dataset.section === sectionId
+        );
+    });
+
+    if (sectionId === "productsSection") {
+        loadProducts();
+    }
+}
+
+menuLinks.forEach(link => {
+    link.addEventListener("click", event => {
+        event.preventDefault();
+
+        const sectionId = link.dataset.section;
+        showSection(sectionId);
+    });
+});
+
+/* ------------------------------
+   DISPLAY ALL PRODUCTS
+------------------------------ */
+
+function displayProducts(products) {
+    if (!Array.isArray(products) || products.length === 0) {
+        showEmptyRow(productTableBody, "No products found.", 7);
+        return;
+    }
+
+    productTableBody.innerHTML = products.map(product => {
+        const id = getProductId(product);
+
+        return `
+            <tr>
+                <td>${id}</td>
+                <td><strong>${escapeHTML(product.productName)}</strong></td>
+                <td>${escapeHTML(product.category)}</td>
+                <td>₹${formatPrice(product.price)}</td>
+                <td>${product.quantity}</td>
+                <td>${getStatus(product.quantity)}</td>
+                <td>
+                    <button class="action-btn edit-btn"
+                            title="Edit Product"
+                            onclick="editProduct(${id})">
+                        <i class="bi bi-pencil-square"></i>
+                    </button>
+
+                    <button class="action-btn delete-btn"
+                            title="Delete Product"
+                            onclick="openDeleteModal(${id})">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const characters = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
+
+        return characters[character];
+    });
+}
+
 async function loadProducts() {
     try {
         const response = await fetch(API_URL);
         const products = await handleResponse(response);
 
-        displayProducts(products || []);
+        displayProducts(products);
+        updateSummary(products);
 
     } catch (error) {
+        showEmptyRow(productTableBody, "Unable to load products.", 7);
         showMessage(error.message, "danger");
     }
 }
 
+/* ------------------------------
+   UPDATE SUMMARY CARDS
+------------------------------ */
 
-// Display products in the table
-function displayProducts(products) {
-
-    productTableBody.innerHTML = "";
-
-    if (!products || products.length === 0) {
-        productTableBody.innerHTML = `
-            <tr>
-                <td colspan="7" class="text-center">
-                    No products found.
-                </td>
-            </tr>
-        `;
-        return;
+function updateSummary(products) {
+    if (!Array.isArray(products)) {
+        products = [];
     }
 
-    products.forEach(product => {
+    const totalProducts = products.length;
 
-        const id = product.productID ?? product.productId;
+    const categories = new Set(
+        products.map(product =>
+            String(product.category).toLowerCase()
+        )
+    );
 
-        const row = document.createElement("tr");
+    const totalStock = products.reduce(
+        (total, product) => total + Number(product.quantity),
+        0
+    );
 
-        const stockStatus = product.quantity < 5
-            ? '<span class="badge bg-danger">Low Stock</span>'
-            : '<span class="badge bg-success">Available</span>';
+    const lowStock = products.filter(
+        product => Number(product.quantity) <= 5
+    ).length;
 
-        row.innerHTML = `
-            <td>${escapeHTML(id)}</td>
-            <td>${escapeHTML(product.productName)}</td>
-            <td>${escapeHTML(product.category)}</td>
-            <td>₹${Number(product.price).toFixed(2)}</td>
-            <td>${escapeHTML(product.quantity)}</td>
-            <td>${stockStatus}</td>
-            <td>
-                <button class="btn btn-warning btn-sm edit-btn"
-                        data-id="${escapeHTML(id)}">
-                    Edit
-                </button>
-
-                <button class="btn btn-danger btn-sm delete-btn"
-                        data-id="${escapeHTML(id)}">
-                    Delete
-                </button>
-            </td>
-        `;
-
-        productTableBody.appendChild(row);
-    });
+    document.getElementById("totalProducts").textContent = totalProducts;
+    document.getElementById("totalCategories").textContent = categories.size;
+    document.getElementById("totalStock").textContent = totalStock;
+    document.getElementById("lowStockItems").textContent = lowStock;
 }
 
+/* ------------------------------
+   ADD / UPDATE PRODUCT
+------------------------------ */
 
-// Prevent HTML injection when displaying product data
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[character]);
-}
-
-
-// Add or update a product
-productForm.addEventListener("submit", async function(event) {
-
+productForm.addEventListener("submit", async event => {
     event.preventDefault();
 
-    const id = productId.value;
+    const productId = document.getElementById("productId").value;
 
     const product = {
-        productName: productName.value.trim(),
-        category: category.value.trim(),
-        price: Number(price.value),
-        quantity: Number(quantity.value)
+        productName: document.getElementById("productName").value.trim(),
+        category: document.getElementById("category").value.trim(),
+        price: Number(document.getElementById("price").value),
+        quantity: Number(document.getElementById("quantity").value)
     };
 
-    // Frontend validation
     if (!product.productName || !product.category) {
         showMessage("Please enter product name and category.", "danger");
         return;
     }
 
     if (!Number.isFinite(product.price) || product.price <= 0) {
-        showMessage("Price must be greater than zero.", "danger");
+        showMessage("Price must be greater than 0.", "danger");
         return;
     }
 
     if (!Number.isInteger(product.quantity) || product.quantity < 0) {
-        showMessage("Quantity must be a non-negative whole number.", "danger");
+        showMessage("Quantity must be a whole number greater than or equal to 0.", "danger");
         return;
     }
 
     try {
+        const url = productId
+            ? `${API_URL}/${productId}`
+            : API_URL;
 
-        const response = await fetch(
-            id ? `${API_URL}/${id}` : API_URL,
-            {
-                method: id ? "PUT" : "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(product)
-            }
-        );
+        const method = productId ? "PUT" : "POST";
+
+        const response = await fetch(url, {
+            method: method,
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(product)
+        });
 
         await handleResponse(response);
 
-        showMessage(
-            id ? "Product updated successfully!" : "Product added successfully!",
-            "success"
-        );
+        const successMessage = productId
+            ? "Product updated successfully!"
+            : "Product added successfully!";
 
         resetForm();
-        loadProducts();
+        await loadProducts();
+
+        showSection("productsSection");
+        showMessage(successMessage, "success");
 
     } catch (error) {
         showMessage(error.message, "danger");
     }
 });
 
+/* ------------------------------
+   RESET PRODUCT FORM
+------------------------------ */
 
-// Edit product
+function resetForm() {
+    productForm.reset();
+
+    document.getElementById("productId").value = "";
+    document.getElementById("formTitle").textContent = "Product Information";
+    document.getElementById("submitBtn").innerHTML =
+        '<i class="bi bi-plus-lg"></i> Add Product';
+
+    document.getElementById("cancelEditBtn").classList.add("d-none");
+}
+
+document.getElementById("cancelEditBtn").addEventListener("click", () => {
+    resetForm();
+});
+
+/* ------------------------------
+   EDIT PRODUCT
+------------------------------ */
+
 async function editProduct(id) {
-
     try {
         const response = await fetch(`${API_URL}/${id}`);
         const product = await handleResponse(response);
 
-        productId.value = product.productID ?? product.productId;
-        productName.value = product.productName;
-        category.value = product.category;
-        price.value = product.price;
-        quantity.value = product.quantity;
+        document.getElementById("productId").value = getProductId(product);
+        document.getElementById("productName").value = product.productName;
+        document.getElementById("category").value = product.category;
+        document.getElementById("price").value = product.price;
+        document.getElementById("quantity").value = product.quantity;
 
-        formTitle.textContent = "Update Product";
-        submitBtn.textContent = "Update Product";
-        cancelEditBtn.hidden = false;
+        document.getElementById("formTitle").textContent = "Update Product Information";
+        document.getElementById("submitBtn").innerHTML =
+            '<i class="bi bi-check-lg"></i> Update Product';
 
-        window.scrollTo({
-            top: 0,
-            behavior: "smooth"
-        });
+        document.getElementById("cancelEditBtn").classList.remove("d-none");
+
+        showSection("addSection");
+
+        showMessage("Product details loaded. You can now update the product.", "info");
 
     } catch (error) {
         showMessage(error.message, "danger");
     }
 }
 
+/* ------------------------------
+   DELETE PRODUCT MODAL
+------------------------------ */
 
-// Delete product
-async function deleteProduct(id) {
+async function openDeleteModal(id) {
+    try {
+        const response = await fetch(`${API_URL}/${id}`);
+        const product = await handleResponse(response);
 
-    const confirmation = confirm(
-        "Are you sure you want to delete this product?"
-    );
+        selectedDeleteId = id;
 
-    if (!confirmation) {
+        document.getElementById("deleteId").textContent = getProductId(product);
+        document.getElementById("deleteName").textContent = product.productName;
+        document.getElementById("deleteCategory").textContent = product.category;
+        document.getElementById("deletePrice").textContent = formatPrice(product.price);
+        document.getElementById("deleteQuantity").textContent = product.quantity;
+
+        deleteModal.show();
+
+    } catch (error) {
+        showMessage(error.message, "danger");
+    }
+}
+
+/* ------------------------------
+   CONFIRM DELETE
+------------------------------ */
+
+document.getElementById("confirmDeleteBtn").addEventListener("click", async () => {
+    if (selectedDeleteId === null) {
         return;
     }
 
     try {
-        const response = await fetch(`${API_URL}/${id}`, {
+        const response = await fetch(`${API_URL}/${selectedDeleteId}`, {
             method: "DELETE"
         });
 
         await handleResponse(response);
 
+        deleteModal.hide();
+        selectedDeleteId = null;
+
+        await loadProducts();
+
+        showSection("productsSection");
         showMessage("Product deleted successfully!", "success");
 
-        loadProducts();
-
     } catch (error) {
         showMessage(error.message, "danger");
     }
-}
-
-
-// Handle Edit and Delete button clicks
-productTableBody.addEventListener("click", function(event) {
-
-    const id = event.target.dataset.id;
-
-    if (event.target.classList.contains("edit-btn")) {
-        editProduct(id);
-    }
-
-    if (event.target.classList.contains("delete-btn")) {
-        deleteProduct(id);
-    }
 });
 
+/* ------------------------------
+   DISPLAY FILTER RESULTS
+------------------------------ */
 
-// Reset product form
-function resetForm() {
+function displayFilterResults(products) {
+    if (!Array.isArray(products) || products.length === 0) {
+        showEmptyRow(filterTableBody, "No matching products found.", 6);
+        return;
+    }
 
-    productForm.reset();
-
-    productId.value = "";
-
-    formTitle.textContent = "Add New Product";
-    submitBtn.textContent = "Add Product";
-
-    cancelEditBtn.hidden = true;
+    filterTableBody.innerHTML = products.map(product => `
+        <tr>
+            <td>${getProductId(product)}</td>
+            <td><strong>${escapeHTML(product.productName)}</strong></td>
+            <td>${escapeHTML(product.category)}</td>
+            <td>₹${formatPrice(product.price)}</td>
+            <td>${product.quantity}</td>
+            <td>${getStatus(product.quantity)}</td>
+        </tr>
+    `).join("");
 }
 
+/* ------------------------------
+   FILTER BY MINIMUM PRICE
+------------------------------ */
 
-// Cancel edit
-cancelEditBtn.addEventListener("click", resetForm);
-
-
-// Filter products by minimum price
-document.getElementById("priceFilterBtn").addEventListener("click", async function() {
-
+document.getElementById("priceFilterBtn").addEventListener("click", async () => {
     const minPrice = document.getElementById("minPrice").value;
 
-    if (minPrice === "" || Number(minPrice) < 0) {
-        showMessage("Please enter a valid minimum price.", "danger");
+    if (minPrice === "" || !Number.isFinite(Number(minPrice)) || Number(minPrice) <= 0) {
+        showMessage("Please enter a minimum price greater than 0.", "warning");
         return;
     }
 
     try {
-        const response = await fetch(
-            `${API_URL}/reports/price?minPrice=${encodeURIComponent(minPrice)}`
-        );
+        const params = new URLSearchParams({
+            minPrice: minPrice
+        });
 
+        const response = await fetch(`${API_URL}/reports/price?${params.toString()}`);
         const products = await handleResponse(response);
 
-        displayProducts(products || []);
+        displayFilterResults(products);
+
+        document.getElementById("filterResultText").textContent =
+            `Products with price greater than or equal to ₹${formatPrice(minPrice)}`;
 
     } catch (error) {
         showMessage(error.message, "danger");
     }
 });
 
+/* ------------------------------
+   FILTER BY CATEGORY
+------------------------------ */
 
-// Filter products by category
-document.getElementById("categoryFilterBtn").addEventListener("click", async function() {
+document.getElementById("categoryFilterBtn").addEventListener("click", async () => {
+    const category = document.getElementById("filterCategory").value.trim();
 
-    const selectedCategory =
-        document.getElementById("filterCategory").value.trim();
-
-    if (!selectedCategory) {
-        showMessage("Please enter a category.", "danger");
+    if (!category) {
+        showMessage("Please enter a category.", "warning");
         return;
     }
 
     try {
-        const response = await fetch(
-            `${API_URL}/reports/category?category=${encodeURIComponent(selectedCategory)}`
-        );
+        const params = new URLSearchParams({
+            category: category
+        });
 
+        const response = await fetch(`${API_URL}/reports/category?${params.toString()}`);
         const products = await handleResponse(response);
 
-        displayProducts(products || []);
+        displayFilterResults(products);
+
+        document.getElementById("filterResultText").textContent =
+            `Products in category: ${category}`;
 
     } catch (error) {
         showMessage(error.message, "danger");
     }
 });
 
+/* ------------------------------
+   CLEAR FILTER
+------------------------------ */
 
-// Show top-stock products
-document.getElementById("topStockBtn").addEventListener("click", async function() {
+document.getElementById("clearFilterBtn").addEventListener("click", () => {
+    document.getElementById("minPrice").value = "";
+    document.getElementById("filterCategory").value = "";
 
+    document.getElementById("filterResultText").textContent =
+        "Your filtered products will appear here";
+
+    showEmptyRow(filterTableBody, "Apply a filter to see results", 6);
+});
+
+/* ------------------------------
+   TOP STOCK REPORT
+------------------------------ */
+
+document.getElementById("topStockBtn").addEventListener("click", async () => {
     const limit = document.getElementById("topStockLimit").value;
 
-    if (!Number.isInteger(Number(limit)) || Number(limit) < 1 || limit === "") {
-        showMessage("Please enter a valid stock limit.", "danger");
+    if (!Number.isInteger(Number(limit)) || Number(limit) < 1 || Number(limit) > 100) {
+        showMessage("Enter a number between 1 and 100.", "warning");
         return;
     }
 
     try {
-        const response = await fetch(
-            `${API_URL}/reports/top-stock?limit=${encodeURIComponent(limit)}`
-        );
+        const params = new URLSearchParams({
+            limit: limit
+        });
 
+        const response = await fetch(`${API_URL}/reports/top-stock?${params.toString()}`);
         const products = await handleResponse(response);
 
-        displayProducts(products || []);
+        displayTopStockReport(products);
+
+        document.getElementById("reportResultText").textContent =
+            `Showing the top ${limit} products by stock quantity`;
 
     } catch (error) {
         showMessage(error.message, "danger");
     }
 });
 
+function displayTopStockReport(products) {
+    if (!Array.isArray(products) || products.length === 0) {
+        showEmptyRow(reportTableBody, "No products found for this report.", 6);
+        return;
+    }
 
-// Show all products
-document.getElementById("showAllBtn").addEventListener("click", loadProducts);
+    reportTableBody.innerHTML = products.map((product, index) => `
+        <tr>
+            <td><strong>${index + 1}</strong></td>
+            <td>${escapeHTML(product.productName)}</td>
+            <td>${escapeHTML(product.category)}</td>
+            <td>₹${formatPrice(product.price)}</td>
+            <td><strong>${product.quantity}</strong></td>
+            <td>${getStatus(product.quantity)}</td>
+        </tr>
+    `).join("");
+}
 
+/* ------------------------------
+   REFRESH ALL PRODUCTS
+------------------------------ */
 
-// Refresh products
-document.getElementById("refreshBtn").addEventListener("click", loadProducts);
+document.getElementById("refreshBtn").addEventListener("click", () => {
+    loadProducts();
+});
 
+/* ------------------------------
+   INITIAL LOAD
+------------------------------ */
 
-// Load products when page opens
 loadProducts();
