@@ -1,7 +1,9 @@
+
 package com.example.productmanagementsystem.service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -21,177 +23,166 @@ public class ProductServiceImpl implements ProductService {
         this.productRepository = productRepository;
     }
 
-    // Add Product
-    @Override
-    public ProductDTO addProduct(ProductDTO productDTO) {
+    private ProductDTO convertToDTO(Product product) {
 
-        validateProduct(productDTO);
+        ProductDTO dto = new ProductDTO();
 
-        Product product = convertToEntity(productDTO);
+        dto.setProductID(product.getProductID());
+        dto.setProductName(product.getProductName());
+        dto.setCategory(product.getCategory());
+        dto.setPrice(product.getPrice());
+        dto.setQuantity(product.getQuantity());
 
-        Product savedProduct = productRepository.save(product);
-
-        return convertToDTO(savedProduct);
+        return dto;
     }
 
-    // Get All Products
+    private Product convertToEntity(ProductDTO dto) {
+
+        Product product = new Product();
+
+        product.setProductName(dto.getProductName());
+        product.setCategory(dto.getCategory());
+        product.setPrice(dto.getPrice());
+        product.setQuantity(dto.getQuantity());
+
+        return product;
+    }
+
+    private void validateProduct(ProductDTO dto) {
+
+        if (dto.getProductName() == null ||
+            dto.getProductName().isBlank()) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Product name is required");
+        }
+
+        if (dto.getProductName().length() > 100) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Product name is too long");
+        }
+
+        if (dto.getCategory() == null ||
+            dto.getCategory().isBlank()) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Category is required");
+        }
+
+        if (dto.getCategory().length() > 50) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Category is too long");
+        }
+
+        if (dto.getPrice() == null ||
+            dto.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Price must be greater than 0");
+        }
+
+        if (dto.getQuantity() == null || dto.getQuantity() < 0) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Quantity must be greater than or equal to 0");
+        }
+    }
+
+    @Override
+    public ProductDTO addProduct(ProductDTO dto) {
+
+        validateProduct(dto);
+
+        Product saved = productRepository.save(convertToEntity(dto));
+
+        return convertToDTO(saved);
+    }
+
     @Override
     public List<ProductDTO> getAllProducts() {
 
         return productRepository.findAll()
                 .stream()
                 .map(this::convertToDTO)
-                .toList();
+                .collect(Collectors.toList());
     }
 
-    // Get Product By ID
     @Override
-    public ProductDTO getProductById(Integer productID) {
+    public ProductDTO getProductById(Integer productId) {
 
-        Product product = productRepository.findById(productID)
+        Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Product not found with ID: " + productID));
+                    HttpStatus.NOT_FOUND, "Product not found"));
 
         return convertToDTO(product);
     }
 
-    // Update Product
     @Override
-    public ProductDTO updateProduct(Integer productID, ProductDTO productDTO) {
+    public ProductDTO updateProduct(Integer productId, ProductDTO dto) {
 
-        validateProduct(productDTO);
+        validateProduct(dto);
 
-        Product existingProduct = productRepository.findById(productID)
+        Product existing = productRepository.findById(productId)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Product not found with ID: " + productID));
+                    HttpStatus.NOT_FOUND, "Product not found"));
 
-        existingProduct.setProductName(productDTO.getProductName());
-        existingProduct.setCategory(productDTO.getCategory());
-        existingProduct.setPrice(productDTO.getPrice());
-        existingProduct.setQuantity(productDTO.getQuantity());
+        existing.setProductName(dto.getProductName());
+        existing.setCategory(dto.getCategory());
+        existing.setPrice(dto.getPrice());
+        existing.setQuantity(dto.getQuantity());
 
-        Product updatedProduct = productRepository.save(existingProduct);
-
-        return convertToDTO(updatedProduct);
+        return convertToDTO(productRepository.save(existing));
     }
 
-    // Delete Product
     @Override
-    public void deleteProduct(Integer productID) {
+    public void deleteProduct(Integer productId) {
 
-        if (!productRepository.existsById(productID)) {
+        if (!productRepository.existsById(productId)) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Product not found with ID: " + productID);
+                HttpStatus.NOT_FOUND, "Product not found");
         }
 
-        productRepository.deleteById(productID);
+        productRepository.deleteById(productId);
     }
 
-    // Filter by Minimum Price
     @Override
-    public List<ProductDTO> getProductsByMinPrice(BigDecimal minPrice) {
+    public List<ProductDTO> filterByPrice(BigDecimal minPrice) {
 
-        if (minPrice == null || minPrice.compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("Minimum price cannot be negative");
+        if (minPrice == null ||
+            minPrice.compareTo(BigDecimal.ZERO) < 0) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Minimum price cannot be negative");
         }
 
         return productRepository.findByPriceGreaterThanEqual(minPrice)
                 .stream()
                 .map(this::convertToDTO)
-                .toList();
+                .collect(Collectors.toList());
     }
 
-    // Filter by Category
     @Override
-    public List<ProductDTO> getProductsByCategory(String category) {
+    public List<ProductDTO> filterByCategory(String category) {
 
         if (category == null || category.isBlank()) {
-            throw new IllegalArgumentException("Category cannot be empty");
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Category is required");
         }
 
         return productRepository.findByCategoryIgnoreCase(category.trim())
                 .stream()
                 .map(this::convertToDTO)
-                .toList();
+                .collect(Collectors.toList());
     }
 
-    // Get Top Stock Products
     @Override
     public List<ProductDTO> getTopStockProducts(int limit) {
 
-        if (limit <= 0) {
-            throw new IllegalArgumentException("Limit must be greater than zero");
+        if (limit < 1) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "Limit must be greater than 0");
         }
 
-        return productRepository.findByOrderByQuantityDesc(PageRequest.of(0, limit))
+        return productRepository
+                .findTopNByOrderByQuantityDesc(PageRequest.of(0, limit))
                 .stream()
                 .map(this::convertToDTO)
-                .toList();
-    }
-
-    // Validate Product
-    private void validateProduct(ProductDTO productDTO) {
-
-        if (productDTO == null) {
-            throw new IllegalArgumentException("Product details cannot be empty");
-        }
-
-        if (productDTO.getProductName() == null
-                || productDTO.getProductName().isBlank()) {
-            throw new IllegalArgumentException("Product name is required");
-        }
-
-        if (productDTO.getProductName().length() > 100) {
-            throw new IllegalArgumentException("Product name cannot exceed 100 characters");
-        }
-
-        if (productDTO.getCategory() == null
-                || productDTO.getCategory().isBlank()) {
-            throw new IllegalArgumentException("Category is required");
-        }
-
-        if (productDTO.getCategory().length() > 50) {
-            throw new IllegalArgumentException("Category cannot exceed 50 characters");
-        }
-
-        if (productDTO.getPrice() == null
-                || productDTO.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Price must be greater than zero");
-        }
-
-        if (productDTO.getQuantity() == null
-                || productDTO.getQuantity() < 0) {
-            throw new IllegalArgumentException("Quantity cannot be negative");
-        }
-    }
-
-    // Convert DTO to Entity
-    private Product convertToEntity(ProductDTO productDTO) {
-
-        Product product = new Product();
-
-        product.setProductName(productDTO.getProductName());
-        product.setCategory(productDTO.getCategory());
-        product.setPrice(productDTO.getPrice());
-        product.setQuantity(productDTO.getQuantity());
-
-        return product;
-    }
-
-    // Convert Entity to DTO
-    private ProductDTO convertToDTO(Product product) {
-
-        ProductDTO productDTO = new ProductDTO();
-
-        productDTO.setProductID(product.getProductID());
-        productDTO.setProductName(product.getProductName());
-        productDTO.setCategory(product.getCategory());
-        productDTO.setPrice(product.getPrice());
-        productDTO.setQuantity(product.getQuantity());
-
-        return productDTO;
+                .collect(Collectors.toList());
     }
 }
