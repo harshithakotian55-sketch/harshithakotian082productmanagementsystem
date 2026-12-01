@@ -6,18 +6,19 @@ import java.util.List;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import com.example.productmanagementsystem.entity.Product;
 
 public interface ProductRepository extends JpaRepository<Product, Integer> {
 
-    // Find products with price greater than or equal to minimum price
+    // Filter by minimum price
     List<Product> findByPriceGreaterThanEqual(BigDecimal minPrice);
 
-    // Find products by category (case-insensitive)
+    // Filter by category
     List<Product> findByCategoryIgnoreCase(String category);
 
-    // Find top products based on quantity (highest stock first)
-    List<Product> findByOrderByQuantityDesc(Pageable pageable);
-
+    // Get top stock products
+    @Query("SELECT p FROM Product p ORDER BY p.quantity DESC")
+    List<Product> findTopNByOrderByQuantityDesc(Pageable pageable);
 }
