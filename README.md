@@ -1,5 +1,12 @@
 
-# harshithakotian082productmanagementsystem
+# harshithakotian082productmanagementsystem 
+
+
+
+Deploy URL : https://harshithakotian082productmanagementsystem-production.up.railway.app/
+
+
+
 output link: 
 
 <img width="933" height="458" alt="minifront" src="https://github.com/user-attachments/assets/40c2e067-7166-40a0-88b3-09360a66fea5" />
