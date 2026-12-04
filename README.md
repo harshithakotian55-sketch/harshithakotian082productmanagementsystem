@@ -1,9 +1,71 @@
 
-# harshithakotian082productmanagementsystem 
-
-
+Product Management System
 
 Deploy URL : https://harshithakotian082productmanagementsystem-production.up.railway.app/
+
+
+
+
+The Product Management System is a web-based application developed using Spring Boot, Java, MySQL, HTML, CSS, and JavaScript.
+
+Key Features:
+Add Product
+View All Products
+Update Product
+Delete Product
+Category Filter
+Minimum Price Filter
+Top Stock Report.
+Product SummaryLow Stock Information
+Responsive Interface
+
+Technologies Used:
+Frontend:
+HTML5
+CSS3
+JavaScript
+Bootstrap 5.3.3
+Bootstrap Icons
+Fetch API
+
+Backend:
+Java 21
+Spring Boot 3.5.16
+Spring Data JPA
+Hibernate
+Spring MVC
+Apache Tomcat
+Database:
+MySQL 8.0.45
+
+Development Tools:
+Eclipse IDE
+Maven
+Git
+GitHub
+Railway
+
+ Project Architecture:
+The application follows a layered architecture.
+Entity Layer: Represents the Product database entity.
+Repository Layer: Performs database operations using Spring Data JPA.
+Service Layer: Contains business logic and application operations.
+Controller Layer: Handles HTTP requests and REST API responses.
+Frontend Layer: Provides the user interface using HTML, CSS, Bootstrap, and JavaScript.
+
+Open the Application
+Open your browser and visit:
+http://localhost:8080/
+ 
+API Endpoints:
+Base URL:
+/api/v1/products 
+
+
+
+
+
+
 
 
 
