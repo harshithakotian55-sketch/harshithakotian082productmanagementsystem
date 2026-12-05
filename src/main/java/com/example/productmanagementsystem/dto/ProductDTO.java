@@ -54,4 +54,3 @@ public class ProductDTO {
         this.quantity = quantity;
     }
 }
-
