@@ -27,7 +27,7 @@ public class ProductController {
             @RequestBody ProductDTO dto) {
 
         return new ResponseEntity<>(
-            productService.addProduct(dto), HttpStatus.CREATED);
+                productService.addProduct(dto), HttpStatus.CREATED);
     }
 
     // DISPLAY ALL PRODUCTS
@@ -43,7 +43,7 @@ public class ProductController {
             @PathVariable Integer productId) {
 
         return ResponseEntity.ok(
-            productService.getProductById(productId));
+                productService.getProductById(productId));
     }
 
     // UPDATE PRODUCT
@@ -53,7 +53,7 @@ public class ProductController {
             @RequestBody ProductDTO dto) {
 
         return ResponseEntity.ok(
-            productService.updateProduct(productId, dto));
+                productService.updateProduct(productId, dto));
     }
 
     // DELETE PRODUCT
@@ -72,7 +72,7 @@ public class ProductController {
             @RequestParam BigDecimal minPrice) {
 
         return ResponseEntity.ok(
-            productService.filterByPrice(minPrice));
+                productService.filterByPrice(minPrice));
     }
 
     // FILTER BY CATEGORY
@@ -81,7 +81,7 @@ public class ProductController {
             @RequestParam String category) {
 
         return ResponseEntity.ok(
-            productService.filterByCategory(category));
+                productService.filterByCategory(category));
     }
 
     // TOP STOCK PRODUCTS
@@ -90,6 +90,14 @@ public class ProductController {
             @RequestParam(defaultValue = "5") int limit) {
 
         return ResponseEntity.ok(
-            productService.getTopStockProducts(limit));
+                productService.getTopStockProducts(limit));
+    }
+
+    // GET NEXT AUTOMATIC PRODUCT ID
+    @GetMapping("/next-id")
+    public ResponseEntity<Integer> getNextProductId() {
+
+        return ResponseEntity.ok(
+                productService.getNextProductId());
     }
 }
