@@ -51,37 +51,37 @@ public class ProductServiceImpl implements ProductService {
     private void validateProduct(ProductDTO dto) {
 
         if (dto.getProductName() == null ||
-            dto.getProductName().isBlank()) {
+                dto.getProductName().isBlank()) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Product name is required");
+                    HttpStatus.BAD_REQUEST, "Product name is required");
         }
 
         if (dto.getProductName().length() > 100) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Product name is too long");
+                    HttpStatus.BAD_REQUEST, "Product name is too long");
         }
 
         if (dto.getCategory() == null ||
-            dto.getCategory().isBlank()) {
+                dto.getCategory().isBlank()) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Category is required");
+                    HttpStatus.BAD_REQUEST, "Category is required");
         }
 
         if (dto.getCategory().length() > 50) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Category is too long");
+                    HttpStatus.BAD_REQUEST, "Category is too long");
         }
 
         if (dto.getPrice() == null ||
-            dto.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+                dto.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Price must be greater than 0");
+                    HttpStatus.BAD_REQUEST, "Price must be greater than 0");
         }
 
         if (dto.getQuantity() == null || dto.getQuantity() < 0) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Quantity must be greater than or equal to 0");
+                    HttpStatus.BAD_REQUEST,
+                    "Quantity must be greater than or equal to 0");
         }
     }
 
@@ -109,7 +109,7 @@ public class ProductServiceImpl implements ProductService {
 
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Product not found"));
+                        HttpStatus.NOT_FOUND, "Product not found"));
 
         return convertToDTO(product);
     }
@@ -121,7 +121,7 @@ public class ProductServiceImpl implements ProductService {
 
         Product existing = productRepository.findById(productId)
                 .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Product not found"));
+                        HttpStatus.NOT_FOUND, "Product not found"));
 
         existing.setProductName(dto.getProductName());
         existing.setCategory(dto.getCategory());
@@ -136,7 +136,7 @@ public class ProductServiceImpl implements ProductService {
 
         if (!productRepository.existsById(productId)) {
             throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Product not found");
+                    HttpStatus.NOT_FOUND, "Product not found");
         }
 
         productRepository.deleteById(productId);
@@ -146,9 +146,9 @@ public class ProductServiceImpl implements ProductService {
     public List<ProductDTO> filterByPrice(BigDecimal minPrice) {
 
         if (minPrice == null ||
-            minPrice.compareTo(BigDecimal.ZERO) < 0) {
+                minPrice.compareTo(BigDecimal.ZERO) < 0) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Minimum price cannot be negative");
+                    HttpStatus.BAD_REQUEST, "Minimum price cannot be negative");
         }
 
         return productRepository.findByPriceGreaterThanEqual(minPrice)
@@ -162,7 +162,7 @@ public class ProductServiceImpl implements ProductService {
 
         if (category == null || category.isBlank()) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Category is required");
+                    HttpStatus.BAD_REQUEST, "Category is required");
         }
 
         return productRepository.findByCategoryIgnoreCase(category.trim())
@@ -176,7 +176,7 @@ public class ProductServiceImpl implements ProductService {
 
         if (limit < 1) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST, "Limit must be greater than 0");
+                    HttpStatus.BAD_REQUEST, "Limit must be greater than 0");
         }
 
         return productRepository
@@ -184,5 +184,20 @@ public class ProductServiceImpl implements ProductService {
                 .stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+
+    // Get the next automatic Product ID
+    @Override
+    public Integer getNextProductId() {
+
+        Long nextId = productRepository.findNextProductId();
+
+        if (nextId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Unable to retrieve the next Product ID");
+        }
+
+        return Math.toIntExact(nextId);
     }
 }
