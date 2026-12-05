@@ -23,4 +23,7 @@ public interface ProductService {
     List<ProductDTO> filterByCategory(String category);
 
     List<ProductDTO> getTopStockProducts(int limit);
+
+    // Get the next automatic Product ID
+    Integer getNextProductId();
 }
