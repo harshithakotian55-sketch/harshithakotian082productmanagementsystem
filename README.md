@@ -1,9 +1,11 @@
 
-Product Management System 
 
 
- deploy link : https://harshithakotian082productmanagementsystem-production-f241a6f1.up.railway.app/  
- 
+
+ deploy link : https://harshithakotian082productmanagementsystem-production-f241a6f1.up.railway.app/   
+
+
+ Product Management System 
 
 
 
@@ -29,12 +31,24 @@ Technologies Used:
 Frontend: 
 
 
-HTML5
-CSS3
-JavaScript
-Bootstrap 5.3.3
-Bootstrap Icons
-Fetch API
+HTML5 
+
+
+CSS3 
+
+
+JavaScript 
+
+
+Bootstrap 5.3.3 
+
+
+Bootstrap Icons 
+
+
+Fetch API 
+
+
 
 Backend: 
 
