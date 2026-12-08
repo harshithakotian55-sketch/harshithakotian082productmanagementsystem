@@ -31,44 +31,29 @@ Technologies Used:
 Frontend: 
 
 
-HTML5 
-
-
-CSS3 
-
-
-JavaScript 
-
-
-Bootstrap 5.3.3 
-
-
-Bootstrap Icons 
-
-
-Fetch API 
+HTML5 ,CSS3 ,JavaScript ,Bootstrap 5.3.3 ,Bootstrap Icons ,Fetch API 
 
 
 
 Backend: 
 
 
-Java 21
-Spring Boot 3.5.16
-Spring Data JPA
-Hibernate
-Spring MVC
-Apache Tomcat
+Java 21, 
+Spring Boot 3.5.16 ,
+Spring Data JPA ,
+Hibernate ,
+Spring MVC ,
+Apache Tomcat ,
 Database:
 MySQL 8.0.45
 
 Development Tools: 
  
-Eclipse IDE
-Maven
-Git
-GitHub
-Railway
+Eclipse IDE ,
+Maven ,
+Git , 
+GitHub, 
+Railway ,
 
  Project Architecture: 
 
